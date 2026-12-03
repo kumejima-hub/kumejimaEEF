@@ -64,6 +64,19 @@ ul{padding-left:20px;margin:7px 0}li{margin:3px 0}li::marker{color:var(--sea2)}
 .step::before{content:counter(st);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--sea);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .steps{counter-reset:st}.step>b{display:block;font-size:14px}.step p{margin:2px 0!important}
 .score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.score div{background:var(--sand);border-radius:14px;padding:12px;text-align:center;font-size:12.5px}.score b{display:block;font-size:14px;color:var(--sea);margin-bottom:4px}
+.wx{background:#fff;border-radius:20px;padding:16px 16px 12px;margin:6px 0 14px;box-shadow:0 4px 16px #0d6b7814}
+.wx-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.wx-head b{font-size:15px}.wx-head span{font-size:11px;color:var(--mute)}
+.wx-days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wx-day{background:linear-gradient(170deg,var(--sea-l),#f6fbfb);border-radius:16px;padding:12px;text-align:center}
+.wx-lbl{font-size:12px;font-weight:700;color:var(--sea)}.wx-ic{font-size:34px;line-height:1.2;margin:4px 0 0}.wx-tx{font-size:12.5px;font-weight:700}
+.wx-t{font-size:13px;margin-top:2px}.wx-t .hi{color:#d0533b;font-weight:700;font-size:16px}.wx-t .lo{color:#2f7fc0;font-weight:700;font-size:16px}
+.wx-p{font-size:11.5px;color:var(--mute)}
+.tide{margin-top:8px;border-top:1px dashed #0d6b7833;padding-top:8px;text-align:left;font-size:12px;line-height:1.6}
+.tide div{display:flex;gap:6px}.tide i{font-style:normal;flex:none;font-weight:700;width:3.2em}.tide .h i{color:var(--sea)}.tide .l i{color:#b07a2a}
+.tide small{font-size:10px;color:var(--mute);margin-left:1px}.tide span{display:flex;flex-wrap:wrap;column-gap:8px}.shio{display:inline-block!important;font-size:10.5px;font-weight:700;color:#fff;background:var(--sea2);border-radius:999px;padding:0 8px;margin-bottom:3px}
+.src-736,.src-om{display:none}
+.wx-note{font-size:10.5px;color:var(--mute);margin-top:8px;line-height:1.5}.wx-note a{text-decoration:underline}
+.wx-err{font-size:12.5px;color:var(--mute);padding:8px 0}
 .back{display:inline-block;margin:6px 2px 0;font-size:13px;color:var(--sea);font-weight:700}
 .page-title{font-size:21px;margin:12px 2px 4px}
 footer{text-align:center;color:var(--mute);font-size:11px;padding:28px 0 90px;letter-spacing:.05em}
@@ -92,6 +105,7 @@ footer{text-align:center;color:var(--mute);font-size:11px;padding:28px 0 90px;le
 <header id="top"><div class="logo">EN RESORT EEF Beach Hotel</div><div class="sub">Kume Island, Okinawa</div><div class="welcome">Welcome</div><a class="call" href="tel:0989857111">📞 098-985-7111</a><div class="ext">From your room: Front Desk <b>ext. 511</b></div><a class="lang" href="index.html">🌐 日本語</a></header>
 <main class="wrap">
 
+<div class="wx" id="wx" data-lang="en"><div class="wx-head"><b>🌤️ Kume Island Weather & Tides</b><span>Eef Beach area</span></div><div class="wx-days"><div class="wx-err">Loading…</div></div><p class="wx-note">* High/low tides are astronomical predictions and may differ from actual sea levels.<span class="src-om"> (model-based estimate)</span> For marine activities, please check with the tour shop or the front desk.<br>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a><span class="src-736"> / Tides: <a href="https://tide736.net/" target="_blank" rel="noopener">tide736.net</a> (Gima, Kume Island)</span></p></div>
 <div class="notice"><b>HOTEL GUIDE</b><br>Information on hotel facilities, transportation and sightseeing, all on your smartphone.</div>
 <div class="group-title">During Your Stay</div><div class="grid">
 <a class="card" href="#checkout"><div class="emoji">🕚</div><strong>Check-out</strong><small>By 11:00</small></a>
@@ -160,6 +174,42 @@ footer{text-align:center;color:var(--mute);font-size:11px;padding:28px 0 90px;le
 </main>
 <a class="pagetop" href="#top" aria-label="Page top"><i>▲</i>TOP</a>
 <script>
+(function(){var el=document.getElementById('wx');if(!el)return;var J=el.dataset.lang==='ja';
+var LAT=26.336,LON=126.818;
+var W={0:['☀️','晴れ','Clear'],1:['🌤️','晴れ','Mostly clear'],2:['⛅','晴れ時々くもり','Partly cloudy'],3:['☁️','くもり','Cloudy'],45:['🌫️','霧','Fog'],48:['🌫️','霧','Fog'],51:['🌦️','霧雨','Drizzle'],53:['🌦️','霧雨','Drizzle'],55:['🌦️','霧雨','Drizzle'],56:['🌧️','着氷性の霧雨','Freezing drizzle'],57:['🌧️','着氷性の霧雨','Freezing drizzle'],61:['🌧️','小雨','Light rain'],63:['🌧️','雨','Rain'],65:['🌧️','強い雨','Heavy rain'],66:['🌧️','着氷性の雨','Freezing rain'],67:['🌧️','着氷性の雨','Freezing rain'],71:['🌨️','雪','Snow'],73:['🌨️','雪','Snow'],75:['🌨️','大雪','Heavy snow'],77:['🌨️','雪','Snow'],80:['🌦️','にわか雨','Showers'],81:['🌦️','にわか雨','Showers'],82:['⛈️','激しいにわか雨','Heavy showers'],85:['🌨️','にわか雪','Snow showers'],86:['🌨️','にわか雪','Snow showers'],95:['⛈️','雷雨','Thunderstorm'],96:['⛈️','雷雨','Thunderstorm'],99:['⛈️','雷雨','Thunderstorm']};
+var SH={'大潮':'Spring tide','中潮':'Moderate tide','小潮':'Neap tide','長潮':'Long tide','若潮':'Young tide'};
+var jst=new Date(Date.now()+9*3600e3),TODAY=jst.toISOString().slice(0,10),TOM=new Date(jst.getTime()+864e5).toISOString().slice(0,10);
+function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function p2(n){return (n<10?'0':'')+n}function hhmm(m){m=Math.round(m);return p2(Math.floor(m/60))+':'+p2(m%60)}
+function ok(d){return d&&d.days&&d.days.some(function(x){return x.date===TODAY})}
+/* fallback: call APIs directly from the browser */
+function fromApi(){var wu='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
+var tu='https://tide736.net/api/get_tide.php?pc=47&hc=11&yr='+jst.getUTCFullYear()+'&mn='+(jst.getUTCMonth()+1)+'&dy='+jst.getUTCDate()+'&rg=week';
+var mu='https://marine-api.open-meteo.com/v1/marine?latitude=26.34&longitude=126.84&hourly=sea_level_height_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=3';
+function t736(){return get(tu).then(function(j){var c=j.tide.chart,o={};Object.keys(c).forEach(function(d){o[d]={shio:c[d].moon&&c[d].moon.title||null,
+high:(c[d].flood||[]).map(function(x){return {t:x.time,cm:Math.round(x.cm)}}),low:(c[d].edd||[]).map(function(x){return {t:x.time,cm:Math.round(x.cm)}})}});return {src:'736',by:o}})}
+function tOM(){return get(mu).then(function(m){var tm=m.hourly.time,h=m.hourly.sea_level_height_msl,o={};for(var i=1;i<h.length-1;i++){var a=h[i-1],b=h[i],c=h[i+1];if(a==null||b==null||c==null)continue;
+var hi=b>=a&&b>c,lo=b<=a&&b<c;if(!hi&&!lo)continue;var den=a-2*b+c,off=den?(a-c)/(2*den):0;off=Math.max(-.5,Math.min(.5,off));
+var t=new Date(tm[i]+':00Z');t=new Date(t.getTime()+off*3600e3);var d=t.toISOString().slice(0,10),mi=t.getUTCHours()*60+t.getUTCMinutes();
+o[d]=o[d]||{shio:null,high:[],low:[]};o[d][hi?'high':'low'].push({t:hhmm(mi),cm:null})}return {src:'om',by:o}})}
+return Promise.all([get(wu),t736().catch(tOM).catch(function(){return null})]).then(function(r){var w=r[0].daily,t=r[1],days=[];
+for(var k=0;k<w.time.length;k++){var d=w.time[k],x=t&&t.by[d]||{};days.push({date:d,code:w.weather_code[k],tmax:w.temperature_2m_max[k],tmin:w.temperature_2m_min[k],pop:w.precipitation_probability_max[k],shio:x.shio||null,high:x.high||[],low:x.low||[]})}
+return {tsrc:t?t.src:null,days:days}})}
+function render(d){var lab=J?['今日','明日']:['Today','Tomorrow'],H='',ds=[TODAY,TOM];
+for(var k=0;k<2;k++){var x=d.days.filter(function(y){return y.date===ds[k]})[0];if(!x)continue;
+var c=W[x.code]||['🌡️','—','—'],md=x.date.slice(5).replace('-','/');
+function f(e){return e.t.replace(/^0(\d)/,'$1')+(e.cm!=null?'<small>('+e.cm+'cm)</small>':'')}
+var hs=x.high.map(f).join(' ')||'—',ls=x.low.map(f).join(' ')||'—';
+var sn=x.shio?'<div class="shio">'+(J?x.shio:(SH[x.shio]||x.shio))+'</div>':'';
+var tide=d.tsrc?'<div class="tide">'+sn+'<div class="h"><i>'+(J?'満潮':'High')+'</i><span>'+hs+'</span></div><div class="l"><i>'+(J?'干潮':'Low')+'</i><span>'+ls+'</span></div></div>':'';
+H+='<div class="wx-day"><div class="wx-lbl">'+lab[k]+' '+md+'</div><div class="wx-ic">'+c[0]+'</div><div class="wx-tx">'+(J?c[1]:c[2])+'</div>'+
+'<div class="wx-t"><span class="hi">'+Math.round(x.tmax)+'°</span> / <span class="lo">'+Math.round(x.tmin)+'°</span></div>'+
+'<div class="wx-p">☂ '+(x.pop==null?'—':x.pop+'%')+'</div>'+tide+'</div>';}
+el.querySelector('.wx-days').innerHTML=H;if(d.tsrc){var n=el.querySelector('.src-'+d.tsrc);if(n)n.style.display='inline'}}
+var KEY='enwx-'+TODAY,cache=null;try{cache=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+var P=ok(cache)?Promise.resolve(cache):get('data/weather.json?d='+TODAY).then(function(d){if(!ok(d))throw 0;return d}).catch(fromApi).then(function(d){
+try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('enwx-')===0&&k!==KEY)localStorage.removeItem(k)}if(d.tsrc)localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}return d});
+P.then(render).catch(function(){el.querySelector('.wx-days').outerHTML='<div class="wx-err">'+(J?'天気情報を取得できませんでした。時間をおいて再度お試しください。':'Weather information is unavailable right now. Please try again later.')+'</div>'});})();
 (function(){var b=document.body,btn=document.querySelector('.menu-btn');
 function t(o){b.classList.toggle('menu-open',o);btn.setAttribute('aria-expanded',o?'true':'false')}
 btn.addEventListener('click',function(){t(!b.classList.contains('menu-open'))});
