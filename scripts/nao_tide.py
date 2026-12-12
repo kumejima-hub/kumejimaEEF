@@ -72,13 +72,28 @@ def find_driver():
 
 
 def link_models(prog_dir):
-    """README: make links to the model directories from the program directory."""
-    for entry in os.listdir(WORK):
-        src = os.path.join(WORK, entry)
-        dst = os.path.join(prog_dir, entry)
-        if os.path.isdir(src) and os.path.abspath(src) != os.path.abspath(prog_dir) and not os.path.exists(dst):
-            os.symlink(src, dst)
-            log("link", entry)
+    """naotidej reads ./omap/<name>.nao. Gather every *.nao file from the extracted archives
+    (wherever they landed) into prog_dir/omap as links."""
+    omap = os.path.join(prog_dir, "omap")
+    if os.path.islink(omap) or os.path.isfile(omap):
+        os.remove(omap)
+    elif os.path.isdir(omap):
+        shutil.rmtree(omap)
+    os.makedirs(omap)
+    found = [p for p in glob.glob(os.path.join(WORK, "**", "*.nao"), recursive=True)
+             if not os.path.abspath(p).startswith(os.path.abspath(omap) + os.sep)]
+    for p in found:
+        dst = os.path.join(omap, os.path.basename(p))
+        if not os.path.exists(dst):
+            os.symlink(os.path.abspath(p), dst)
+    names = sorted(os.listdir(omap))
+    log("omap files:", len(names), ", ".join(names[:40]))
+    if "q1_j.nao" not in names:
+        tree = []
+        for root, dirs, files in os.walk(WORK):
+            rel = os.path.relpath(root, WORK)
+            tree.append("%s/: %s" % (rel, " ".join(sorted(files)[:15])))
+        raise RuntimeError("model files not found. extracted tree:\n" + "\n".join(tree[:40]))
 
 
 DRIVER = """\
