@@ -8,14 +8,13 @@ Model & program: National Astronomical Observatory of Japan (NAOJ), NAO.99b tida
 
 What this does (needs gfortran; run on GitHub Actions):
   1. download naotidej + nao99Jb + nao99L into nao_work/ (cached by the workflow)
-  2. set location / period / interval in the sample driver naotidej.f, compile, run
+  2. compile a small driver (eeftide.f) with the library naotidej.f and run it off EEF Beach
   3. read the 1-minute tide curve and pick the highs and lows
 Raises an exception on any problem, so update_weather.py can fall back to tide736.net.
 """
 import glob, os, re, shutil, subprocess, tarfile, urllib.request
 from datetime import datetime, timedelta, timezone
 
-LAT, LON = 26.35, 126.85        # just off EEF Beach (sea grid point of the 5-minute model)
 FILES = ["naotidej000909.tar.gz", "nao99Jb.tar.gz", "nao99L.tar.gz"]
 WORK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nao_work")
 JST = timezone(timedelta(hours=9))
@@ -82,86 +81,66 @@ def link_models(prog_dir):
             log("link", entry)
 
 
-def set_param(src, name, value):
-    """Replace the first fixed-form assignment `name = ...` in the main program."""
-    head_end = re.search(r"(?im)^\s{6,}end\s*$", src)
-    head = src[: head_end.start()] if head_end else src
-    pat = re.compile(r"(?im)^(\s{6,})(%s)(\s*=\s*)([^!\n]*)" % re.escape(name))
-    m = pat.search(head)
-    if not m:
-        raise RuntimeError("parameter not found in driver: " + name)
-    return src[: m.start()] + m.group(1) + name + " = " + value + src[m.end():]
+DRIVER = """\
+      program eeftide
+c     Prints MJD and tide (cm) every dtmin minutes at (x, y).
+c     Input (stdin): x, y, smjd0, n, dtmin
+      implicit double precision (a-h,o-z)
+      logical Ldata
+      read(*,*) x, y, smjd0, n, dtmin
+      do 10 i = 0, n
+         smjd = smjd0 + dble(i)*dtmin/1440.d0
+         call naotidej(x, y, smjd, 2, 1, height, hsp, hlp, Ldata)
+         if (.not. Ldata) then
+            write(*,*) 'NODATA'
+            stop
+         endif
+         write(*,'(a,f14.6,1x,f10.3)') 'T ', smjd, height
+   10 continue
+      end
+"""
+
+# sea points to try, nearest first (the 5-minute grid may treat the coast as land)
+POINTS = [(126.85, 26.35), (126.87, 26.35), (126.85, 26.33), (126.88, 26.37), (126.90, 26.35)]
+MJD_UNIX0 = 40587.0  # MJD of 1970-01-01 00:00 UTC
 
 
-def dump(drv, prog_dir):
-    """Print the package layout and the sample driver so the patch rules can be fixed."""
-    print("----- files in", prog_dir, "-----")
-    for f in sorted(os.listdir(prog_dir)):
-        print("  ", f)
-    print("----- first 150 lines of", os.path.basename(drv), "-----")
-    for i, line in enumerate(open(drv, encoding="latin-1").read().splitlines()[:150], 1):
-        print("%4d|%s" % (i, line.replace("\t", "<TAB>")))
-    print("----- end -----", flush=True)
-
-
-def run(start_utc, end_utc, outfile="nao_out.dat"):
+def build():
     fetch_and_extract()
-    drv = find_driver()
-    prog_dir = os.path.dirname(drv)
-    link_models(prog_dir)
-
-    src = open(drv, encoding="latin-1").read()
-    params = {
-        "x": "%.4fd0" % LON, "y": "%.4fd0" % LAT,
-        "iyear1": str(start_utc.year), "imon1": str(start_utc.month), "iday1": str(start_utc.day),
-        "ihour1": str(start_utc.hour), "imin1": str(start_utc.minute),
-        "iyear2": str(end_utc.year), "imon2": str(end_utc.month), "iday2": str(end_utc.day),
-        "ihour2": str(end_utc.hour), "imin2": str(end_utc.minute),
-        "dt": "1.d0", "itmode": "2", "lpmode": "1", "outfile": "'%s'" % outfile,
-    }
-    try:
-        for k, v in params.items():
-            src = set_param(src, k, v)
-    except RuntimeError:
-        dump(drv, prog_dir)
-        raise
-    run_src = os.path.join(prog_dir, "naotidej_run.f")
-    open(run_src, "w", encoding="latin-1").write(src)
-
-    exe = os.path.join(prog_dir, "naotidej_run")
-    cmd = ["gfortran", "-std=legacy", "-O2", "-o", exe, run_src]
-    others = [f for f in glob.glob(os.path.join(prog_dir, "*.f"))
-              if os.path.basename(f) not in ("naotidej.f", "naotidej_run.f")]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode != 0 and others:  # subroutines may live in separate files
-        r = subprocess.run(cmd + others, capture_output=True, text=True)
+    lib = find_driver()                    # naotidej.f = the subroutine library
+    prog_dir = os.path.dirname(lib)
+    link_models(prog_dir)                  # ./omap must be visible from prog_dir
+    src = os.path.join(prog_dir, "eeftide.f")
+    open(src, "w").write(DRIVER)
+    exe = os.path.join(prog_dir, "eeftide")
+    r = subprocess.run(["gfortran", "-std=legacy", "-O2", "-o", exe, src, lib],
+                       capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError("compile failed:\n" + r.stderr[-2000:])
-
-    out_path = os.path.join(prog_dir, outfile)
-    if os.path.exists(out_path):
-        os.remove(out_path)
-    r = subprocess.run([exe], cwd=prog_dir, capture_output=True, text=True, timeout=600)
-    if r.returncode != 0 or not os.path.exists(out_path):
-        raise RuntimeError("run failed:\n" + (r.stdout + r.stderr)[-2000:])
-    return parse(out_path, start_utc)
+        raise RuntimeError("compile failed:\n" + (r.stdout + r.stderr)[-3000:])
+    return exe, prog_dir
 
 
-def parse(path, start_utc):
-    """Columns: elapsed days, total tide (cm), short-period, long-period, date, MJD, lon, lat."""
-    series = []
-    for line in open(path, encoding="latin-1"):
-        parts = line.split()
-        try:
-            days, cm = float(parts[0]), float(parts[1])
-        except (ValueError, IndexError):
-            continue  # header
-        series.append((start_utc + timedelta(days=days), cm))
-    if len(series) < 600:
-        raise RuntimeError("too few output rows: %d" % len(series))
-    if max(abs(c) for _, c in series) < 1e-6:
-        raise RuntimeError("tide is all zero (location on land?)")
-    return series
+def run(start_utc, end_utc, dtmin=1):
+    exe, prog_dir = build()
+    smjd0 = MJD_UNIX0 + start_utc.timestamp() / 86400.0
+    n = int((end_utc - start_utc).total_seconds() // (dtmin * 60))
+    for lon, lat in POINTS:
+        r = subprocess.run([exe], cwd=prog_dir, input="%f %f %f %d %f\n" % (lon, lat, smjd0, n, dtmin),
+                           capture_output=True, text=True, timeout=900)
+        if "NODATA" in r.stdout:
+            log("no sea data at", lon, lat)
+            continue
+        series = []
+        for line in r.stdout.splitlines():
+            p = line.split()
+            if len(p) == 3 and p[0] == "T":
+                t = datetime.fromtimestamp((float(p[1]) - MJD_UNIX0) * 86400.0, UTC)
+                series.append((t, float(p[2])))
+        if r.returncode != 0 or len(series) < 600:
+            raise RuntimeError("run failed (%d rows):\n%s" % (len(series), (r.stdout[:1500] + r.stderr)[-3000:]))
+        log("point", lon, lat, "rows", len(series))
+        return series
+    raise RuntimeError("no sea grid point found near EEF Beach")
 
 
 def extremes(series, window=30):
