@@ -1,0 +1,48 @@
+name: Update weather & tides
+
+on:
+  schedule:
+    - cron: "21 20 * * *"   # every day 05:21 JST (after JMA 05:00 forecast)
+  workflow_dispatch:         # "Run workflow" button for manual runs
+
+permissions:
+  contents: write
+  pages: write
+
+env:
+  USE_NAO: "1"   # "0" = stop using the NAO.99Jb model and use tide736.net (+35 min) only
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install gfortran
+        if: env.USE_NAO == '1'
+        run: which gfortran || (sudo apt-get update && sudo apt-get install -y gfortran)
+      - name: Cache NAO.99Jb model files
+        if: env.USE_NAO == '1'
+        uses: actions/cache@v4
+        with:
+          path: nao_work/*.tar.gz
+          key: nao99-v1
+      - name: Fetch data
+        run: python scripts/update_weather.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/weather.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "Update weather & tides ($(TZ=Asia/Tokyo date +%F))"
+            git push
+          fi
+      - name: Rebuild GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
