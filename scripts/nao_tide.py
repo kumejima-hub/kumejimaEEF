@@ -16,7 +16,6 @@ import glob, os, re, shutil, subprocess, tarfile, urllib.request
 from datetime import datetime, timedelta, timezone
 
 LAT, LON = 26.35, 126.85        # just off EEF Beach (sea grid point of the 5-minute model)
-BASE = "https://www.miz.nao.ac.jp/rise/s/nao99/data/"
 FILES = ["naotidej000909.tar.gz", "nao99Jb.tar.gz", "nao99L.tar.gz"]
 WORK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nao_work")
 JST = timezone(timedelta(hours=9))
@@ -27,15 +26,38 @@ def log(*a):
     print("[nao]", *a, flush=True)
 
 
+MIRRORS = [
+    "https://www.miz.nao.ac.jp/rise/s/nao99/data/",
+    "https://www.miz.nao.ac.jp/staffs/nao99/data/",
+    "http://www.miz.nao.ac.jp/rise/s/nao99/data/",
+    "http://www.miz.nao.ac.jp/staffs/nao99/data/",
+]
+
+
+def download(name, path):
+    """curl over IPv4 with retries (GitHub runners have no IPv6; urllib can hang on it)."""
+    errors = []
+    for base in MIRRORS:
+        url = base + name
+        log("download", url)
+        r = subprocess.run(["curl", "-4", "-fL", "--retry", "3", "--retry-delay", "5",
+                            "--connect-timeout", "30", "--max-time", "600",
+                            "-A", "en-resort-hotel-guide/1.0", "-o", path + ".part", url],
+                           capture_output=True, text=True)
+        if r.returncode == 0 and os.path.getsize(path + ".part") > 1000:
+            os.replace(path + ".part", path)
+            log("ok", name, os.path.getsize(path), "bytes")
+            return
+        errors.append("%s -> curl exit %d %s" % (url, r.returncode, r.stderr.strip()[-200:]))
+    raise RuntimeError("download failed:\n" + "\n".join(errors))
+
+
 def fetch_and_extract():
     os.makedirs(WORK, exist_ok=True)
     for name in FILES:
         path = os.path.join(WORK, name)
         if not os.path.exists(path):
-            log("download", name)
-            req = urllib.request.Request(BASE + name, headers={"User-Agent": "en-resort-hotel-guide/1.0"})
-            with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
-                shutil.copyfileobj(r, f)
+            download(name, path)
         mark = path + ".done"
         if not os.path.exists(mark):
             with tarfile.open(path) as t:
