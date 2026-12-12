@@ -93,6 +93,17 @@ def set_param(src, name, value):
     return src[: m.start()] + m.group(1) + name + " = " + value + src[m.end():]
 
 
+def dump(drv, prog_dir):
+    """Print the package layout and the sample driver so the patch rules can be fixed."""
+    print("----- files in", prog_dir, "-----")
+    for f in sorted(os.listdir(prog_dir)):
+        print("  ", f)
+    print("----- first 150 lines of", os.path.basename(drv), "-----")
+    for i, line in enumerate(open(drv, encoding="latin-1").read().splitlines()[:150], 1):
+        print("%4d|%s" % (i, line.replace("\t", "<TAB>")))
+    print("----- end -----", flush=True)
+
+
 def run(start_utc, end_utc, outfile="nao_out.dat"):
     fetch_and_extract()
     drv = find_driver()
@@ -108,8 +119,12 @@ def run(start_utc, end_utc, outfile="nao_out.dat"):
         "ihour2": str(end_utc.hour), "imin2": str(end_utc.minute),
         "dt": "1.d0", "itmode": "2", "lpmode": "1", "outfile": "'%s'" % outfile,
     }
-    for k, v in params.items():
-        src = set_param(src, k, v)
+    try:
+        for k, v in params.items():
+            src = set_param(src, k, v)
+    except RuntimeError:
+        dump(drv, prog_dir)
+        raise
     run_src = os.path.join(prog_dir, "naotidej_run.f")
     open(run_src, "w", encoding="latin-1").write(src)
 
