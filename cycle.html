@@ -74,7 +74,7 @@ ul{padding-left:20px;margin:7px 0}li{margin:3px 0}li::marker{color:var(--sea2)}
 .tide{margin-top:8px;border-top:1px dashed #0d6b7833;padding-top:8px;text-align:left;font-size:12px;line-height:1.6}
 .tide div{display:flex;gap:6px}.tide i{font-style:normal;flex:none;font-weight:700;width:3.2em}.tide .h i{color:var(--sea)}.tide .l i{color:#b07a2a}
 .tide small{font-size:10px;color:var(--mute);margin-left:1px}.tide span{display:flex;flex-wrap:wrap;column-gap:8px}.shio{display:inline-block!important;font-size:10.5px;font-weight:700;color:#fff;background:var(--sea2);border-radius:999px;padding:0 8px;margin-bottom:3px}
-.src-736,.src-om{display:none}
+.src-736,.src-om,.src-nao,.w-jma,.w-om{display:none}
 .wx-note{font-size:10.5px;color:var(--mute);margin-top:8px;line-height:1.5}.wx-note a{text-decoration:underline}
 .wx-err{font-size:12.5px;color:var(--mute);padding:8px 0}
 .back{display:inline-block;margin:6px 2px 0;font-size:13px;color:var(--sea);font-weight:700}
@@ -123,26 +123,29 @@ function ok(d){return d&&d.days&&d.days.some(function(x){return x.date===TODAY})
 function fromApi(){var wu='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2';
 var tu='https://tide736.net/api/get_tide.php?pc=47&hc=11&yr='+jst.getUTCFullYear()+'&mn='+(jst.getUTCMonth()+1)+'&dy='+jst.getUTCDate()+'&rg=week';
 var mu='https://marine-api.open-meteo.com/v1/marine?latitude=26.34&longitude=126.84&hourly=sea_level_height_msl&timezone=Asia%2FTokyo&past_days=1&forecast_days=3';
-function t736(){return get(tu).then(function(j){var c=j.tide.chart,o={};Object.keys(c).forEach(function(d){o[d]={shio:c[d].moon&&c[d].moon.title||null,
-high:(c[d].flood||[]).map(function(x){return {t:x.time,cm:Math.round(x.cm)}}),low:(c[d].edd||[]).map(function(x){return {t:x.time,cm:Math.round(x.cm)}})}});return {src:'736',by:o}})}
+function t736(){return get(tu).then(function(j){var c=j.tide.chart,o={},OFF=35;function day(d){return o[d]=o[d]||{shio:null,high:[],low:[]}}
+Object.keys(c).forEach(function(d){day(d).shio=c[d].moon&&c[d].moon.title||null});
+Object.keys(c).forEach(function(d){[['flood','high'],['edd','low']].forEach(function(k){(c[d][k[0]]||[]).forEach(function(x){
+var t=new Date(new Date(d+'T'+x.time+':00Z').getTime()+OFF*6e4),dd=t.toISOString().slice(0,10);day(dd)[k[1]].push({t:t.toISOString().slice(11,16),cm:Math.round(x.cm)})})})});
+Object.keys(o).forEach(function(d){o[d].high.sort(function(a,b){return a.t<b.t?-1:1});o[d].low.sort(function(a,b){return a.t<b.t?-1:1})});return {src:'736',by:o}})}
 function tOM(){return get(mu).then(function(m){var tm=m.hourly.time,h=m.hourly.sea_level_height_msl,o={};for(var i=1;i<h.length-1;i++){var a=h[i-1],b=h[i],c=h[i+1];if(a==null||b==null||c==null)continue;
 var hi=b>=a&&b>c,lo=b<=a&&b<c;if(!hi&&!lo)continue;var den=a-2*b+c,off=den?(a-c)/(2*den):0;off=Math.max(-.5,Math.min(.5,off));
 var t=new Date(tm[i]+':00Z');t=new Date(t.getTime()+off*3600e3);var d=t.toISOString().slice(0,10),mi=t.getUTCHours()*60+t.getUTCMinutes();
 o[d]=o[d]||{shio:null,high:[],low:[]};o[d][hi?'high':'low'].push({t:hhmm(mi),cm:null})}return {src:'om',by:o}})}
 return Promise.all([get(wu),t736().catch(tOM).catch(function(){return null})]).then(function(r){var w=r[0].daily,t=r[1],days=[];
 for(var k=0;k<w.time.length;k++){var d=w.time[k],x=t&&t.by[d]||{};days.push({date:d,code:w.weather_code[k],tmax:w.temperature_2m_max[k],tmin:w.temperature_2m_min[k],pop:w.precipitation_probability_max[k],shio:x.shio||null,high:x.high||[],low:x.low||[]})}
-return {tsrc:t?t.src:null,days:days}})}
+return {wsrc:'om',tsrc:t?t.src:null,days:days}})}
 function render(d){var lab=J?['今日','明日']:['Today','Tomorrow'],H='',ds=[TODAY,TOM];
 for(var k=0;k<2;k++){var x=d.days.filter(function(y){return y.date===ds[k]})[0];if(!x)continue;
-var c=W[x.code]||['🌡️','—','—'],md=x.date.slice(5).replace('-','/');
+var c=x.icon?[x.icon,x.ja,x.en]:(W[x.code]||['🌡️','—','—']),md=x.date.slice(5).replace('-','/');
 function f(e){return e.t.replace(/^0(\d)/,'$1')+(e.cm!=null?'<small>('+e.cm+'cm)</small>':'')}
 var hs=x.high.map(f).join(' ')||'—',ls=x.low.map(f).join(' ')||'—';
 var sn=x.shio?'<div class="shio">'+(J?x.shio:(SH[x.shio]||x.shio))+'</div>':'';
 var tide=d.tsrc?'<div class="tide">'+sn+'<div class="h"><i>'+(J?'満潮':'High')+'</i><span>'+hs+'</span></div><div class="l"><i>'+(J?'干潮':'Low')+'</i><span>'+ls+'</span></div></div>':'';
 H+='<div class="wx-day"><div class="wx-lbl">'+lab[k]+' '+md+'</div><div class="wx-ic">'+c[0]+'</div><div class="wx-tx">'+(J?c[1]:c[2])+'</div>'+
-'<div class="wx-t"><span class="hi">'+Math.round(x.tmax)+'°</span> / <span class="lo">'+Math.round(x.tmin)+'°</span></div>'+
+'<div class="wx-t"><span class="hi">'+(x.tmax==null?'—':Math.round(x.tmax)+'°')+'</span> / <span class="lo">'+(x.tmin==null?'—':Math.round(x.tmin)+'°')+'</span></div>'+
 '<div class="wx-p">☂ '+(x.pop==null?'—':x.pop+'%')+'</div>'+tide+'</div>';}
-el.querySelector('.wx-days').innerHTML=H;if(d.tsrc){var n=el.querySelector('.src-'+d.tsrc);if(n)n.style.display='inline'}}
+el.querySelector('.wx-days').innerHTML=H;if(d.tsrc){var n=el.querySelector('.src-'+d.tsrc);if(n)n.style.display='inline'}var ws=el.querySelector('.w-'+(d.wsrc||'om'));if(ws)ws.style.display='inline'}
 var KEY='enwx-'+TODAY,cache=null;try{cache=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 var P=ok(cache)?Promise.resolve(cache):get('data/weather.json?d='+TODAY).then(function(d){if(!ok(d))throw 0;return d}).catch(fromApi).then(function(d){
 try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('enwx-')===0&&k!==KEY)localStorage.removeItem(k)}if(d.tsrc)localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}return d});
