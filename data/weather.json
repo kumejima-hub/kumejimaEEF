@@ -1,45 +1,15 @@
 {
- "updated": "2026-12-14T06:18+09:00",
+ "updated": "2026-12-15T06:24+09:00",
  "wsrc": "jma",
  "tsrc": "nao",
  "days": [
   {
-   "date": "2026-12-14",
-   "icon": "⛈️",
-   "ja": "くもり時々雨",
-   "en": "Cloudy, rain at times, thunder possible",
-   "tmax": 25,
-   "tmin": null,
-   "pop": 60,
-   "shio": "中潮",
-   "high": [
-    {
-     "t": "10:41",
-     "cm": 158
-    },
-    {
-     "t": "21:44",
-     "cm": 162
-    }
-   ],
-   "low": [
-    {
-     "t": "03:54",
-     "cm": 33
-    },
-    {
-     "t": "16:07",
-     "cm": 98
-    }
-   ]
-  },
-  {
    "date": "2026-12-15",
    "icon": "🌧️",
-   "ja": "くもり昼過ぎから時々晴れ",
+   "ja": "くもり時々晴れ",
    "en": "Cloudy, rain at times, sunny spells",
    "tmax": 23,
-   "tmin": 21,
+   "tmin": null,
    "pop": 20,
    "shio": "小潮",
    "high": [
@@ -60,6 +30,36 @@
     {
      "t": "17:05",
      "cm": 97
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "icon": "🌧️",
+   "ja": "くもり時々晴れ",
+   "en": "Cloudy, rain at times, sunny spells",
+   "tmax": 24,
+   "tmin": 20,
+   "pop": 20,
+   "shio": "小潮",
+   "high": [
+    {
+     "t": "12:14",
+     "cm": 158
+    },
+    {
+     "t": "23:48",
+     "cm": 145
+    }
+   ],
+   "low": [
+    {
+     "t": "05:23",
+     "cm": 53
+    },
+    {
+     "t": "18:12",
+     "cm": 93
     }
    ]
   }
